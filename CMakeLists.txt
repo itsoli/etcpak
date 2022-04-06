@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.29)
 
 option(TRACY_ENABLE "Enable Tracy" OFF)
 option(MARCH_NATIVE "Enable -march=native" ON)
+option(ETCPAK_BUILD_APP "Build the etcpak executable" ON)
 
 set(CMAKE_CXX_STANDARD 20)
 
@@ -27,6 +28,7 @@ endif()
 
 set(CMAKE_COLOR_DIAGNOSTICS ON)
 
+if(ETCPAK_BUILD_APP)
 if(NOT TRACY_ENABLE)
     set(TRACY_OPTIONS "TRACY_STATIC ON")
 endif()
@@ -40,10 +42,11 @@ CPMAddPackage(
 )
 
 pkg_check_modules(PNG REQUIRED libpng)
+endif()
 
 include_directories(${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_LIST_DIR}/src)
 
-if(TRACY_ENABLE)
+if(ETCPAK_BUILD_APP AND TRACY_ENABLE)
     add_definitions(-DTRACY_ENABLE)
     add_compile_options(-g -O3 -fno-omit-frame-pointer)
 endif()
@@ -78,5 +81,14 @@ set(SOURCES
     Timing.cpp
 )
 
-add_executable(etcpak ${SOURCES})
-target_link_libraries(etcpak Tracy::TracyClient ${PNG_LIBRARIES})
+if(ETCPAK_BUILD_APP)
+    add_executable(etcpak ${SOURCES})
+    target_link_libraries(etcpak Tracy::TracyClient ${PNG_LIBRARIES})
+endif()
+
+add_library(etcpak-static STATIC
+    Dither.cpp
+    ProcessRGB.cpp
+    Tables.cpp
+)
+target_include_directories(etcpak-static PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
